@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ticket Summary Demo</title>
+    <style>
+        :root { color-scheme: light; font-family: system-ui, sans-serif; color: #183530; background: #eff4f1; }
+        body { margin: 0; }
+        main { max-width: 42rem; margin: clamp(1rem, 8vw, 5rem) auto; padding: clamp(1.25rem, 5vw, 3rem); background: #fff; border: 1px solid #cddbd5; border-radius: 1rem; }
+        h1 { margin-top: 0; letter-spacing: -.035em; font-size: clamp(1.8rem, 6vw, 2.75rem); }
+        label { display: block; margin-bottom: .5rem; font-weight: 650; }
+        textarea { box-sizing: border-box; width: 100%; resize: vertical; padding: .85rem; font: inherit; line-height: 1.6; color: inherit; border: 1px solid #7b948a; border-radius: .5rem; }
+        button { margin-top: .85rem; padding: .7rem 1rem; border: 0; border-radius: .5rem; color: #fff; background: #145743; font: inherit; font-weight: 650; cursor: pointer; }
+        button:disabled { opacity: .65; cursor: wait; }
+        #result { margin-top: 1rem; }
+        #result:not(:empty) { padding: 1rem; background: #e9f3ee; border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+        #mode { margin-bottom: 0; color: #375a50; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Ticket Summary Demo</h1>
+    <form id="ticket">
+        <label for="description">Fictional support ticket</label>
+        <textarea id="description" rows="6" required maxlength="2000">The sample inventory app shows a blank page when users open Reports. Refreshing the page and trying another browser produced the same result. The ticket was filed this morning.</textarea>
+        <button type="submit">Summarize ticket</button>
+    </form>
+    <div id="result" role="status"></div>
+    <p id="mode" hidden></p>
+</main>
+<script>
+    const form = document.querySelector('#ticket');
+    const button = form.querySelector('button');
+    const description = document.querySelector('#description');
+    const result = document.querySelector('#result');
+    const mode = document.querySelector('#mode');
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        button.disabled = true;
+        result.textContent = 'Summarizing…';
+        mode.hidden = true;
+
+        try {
+            const response = await fetch('/api/summaries', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ description: description.value })
+            });
+            const body = await response.json();
+            if (!response.ok) {
+                throw new Error(body.message || 'The ticket could not be summarized.');
+            }
+            result.textContent = body.summary;
+            mode.textContent = body.mode === 'grok' ? 'Grok summary' : 'Local sentence selection';
+            mode.hidden = false;
+        } catch (error) {
+            result.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
